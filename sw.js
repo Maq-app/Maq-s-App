@@ -1,5 +1,5 @@
-const CACHE = "wd-v1";
-const SHELL = ["./", "index.html", "config.js", "sync.js", "manifest.webmanifest",
+const CACHE = "wd-v2";
+const SHELL = ["./", "index.html", "config.js", "sync.js", "mobile.js", "manifest.webmanifest",
   "favicon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

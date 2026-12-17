@@ -11,6 +11,8 @@
     });
   }
 
+  if (document.readyState === "loading") document.write('<script src="mobile.js"><\/script>');
+
   var CFG = window.WD_CONFIG || {};
   if (!CFG.url || !CFG.anonKey || /YOUR-/.test(CFG.url + CFG.anonKey)) return; // ยังไม่ตั้งค่า → ใช้แบบในเครื่องอย่างเดียว
 
@@ -27,6 +29,7 @@
   var meta = jget(META_K, { remoteTs: null, dirty: false });
   var session = jget(AUTH_K, null);
   var hadLocalAtBoot = KEYS.some(function (k) { return lget(k) !== null; });
+  var applying = false;
   var version = 0, pushTimer = null, lastPull = 0, lastOk = null, state = "idle", stateMsg = "";
 
   function saveMeta() { lset(META_K, JSON.stringify(meta)); }
@@ -34,6 +37,7 @@
   /* ---------- ดักการบันทึกของแอพ ---------- */
   proto.setItem = function (k, v) {
     if (this === localStorage && KEYS.indexOf(k) > -1) {
+      if (applying) return;               // กำลังรับข้อมูลจากคลาวด์: ห้ามแอพเขียนข้อมูลเก่าทับ
       var old = lget(k);
       rawSet.call(this, k, v);
       if (old !== String(v)) { version++; meta.dirty = true; saveMeta(); setState("pending"); schedulePush(); }
@@ -123,6 +127,9 @@
 
   function applyRemote(row) {
     var d = row.data || {};
+    applying = true;                      // แอพจะพยายามบันทึกข้อมูลเก่าตอนปิดหน้า (pagehide) → ต้องกันไว้
+    var old = lget(KEYS[0]);
+    if (old && old !== d[KEYS[0]]) lset("wd.sync.bak", JSON.stringify({ at: new Date().toISOString(), v: old }));
     KEYS.forEach(function (k) { if (typeof d[k] === "string") lset(k, d[k]); });
     meta.remoteTs = row.updated_at; meta.dirty = false; saveMeta();
     location.reload();
@@ -175,6 +182,40 @@
       });
     });
   }
+
+  function forceUp() {
+    return enqueue(function () {
+      setState("syncing");
+      var startVer = version, data = snapshot();
+      return rest("GET", "?select=updated_at&limit=1").then(function (r) { return r.json(); }).then(function (rows) {
+        if (!rows.length) { meta.remoteTs = null; return push(); }
+        return rest("PATCH", "?user_id=eq." + encodeURIComponent(session.user_id), { data: data }, "return=representation")
+          .then(function (r) { if (!r.ok) throw new Error("อัปโหลดไม่สำเร็จ (" + r.status + ")"); return r.json(); })
+          .then(function (rows2) { commit(rows2[0], startVer); });
+      });
+    });
+  }
+  function forceDown() {
+    return enqueue(function () {
+      setState("syncing");
+      return rest("GET", "?select=data,updated_at&limit=1").then(function (r) { return r.json(); }).then(function (rows) {
+        if (!rows.length) throw new Error("ยังไม่มีข้อมูลบนคลาวด์");
+        return applyRemote(rows[0]);
+      });
+    });
+  }
+  function ask(title, text, yes) {
+    return new Promise(function (resolve) {
+      var box = el("div", { "class": "m" }, "<h2>" + title + "</h2><p class='h'>" + text + "</p>" +
+        "<div class='r'><button class='wdb pri' data-c='1'>" + yes + "</button><button class='wdb' data-c='0'>ยกเลิก</button></div>");
+      box.onclick = function (ev) {
+        var c = ev.target.getAttribute && ev.target.getAttribute("data-c");
+        if (c !== null && c !== undefined) { hideOv(); resolve(c === "1"); }
+      };
+      ui.ov.className = "show"; ui.ov.innerHTML = ""; ui.ov.appendChild(box);
+    });
+  }
+  if (window.WD_TEST) window.__wd = { forceUp: forceUp, forceDown: forceDown, pull: function () { return enqueue(pull); } };
 
   function schedulePush() {
     clearTimeout(pushTimer);
@@ -269,7 +310,10 @@
   function buildUI() {
     document.head.appendChild(el("style", {}, css));
     ui.btn = el("button", { id: "wdSync", type: "button", title: "สถานะการซิงค์", "aria-label": "สถานะการซิงค์" }, "☁");
-    ui.menu = el("div", { id: "wdMenu" }, "<p class='s'></p><div class='r'><button class='wdb go' data-a='sync'>ซิงค์ตอนนี้</button><button class='wdb' data-a='out'>ออกจากระบบ</button></div>");
+    ui.menu = el("div", { id: "wdMenu" }, "<p class='s'></p><div class='r'><button class='wdb go' data-a='sync'>ซิงค์ตอนนี้</button></div>" +
+      "<p style='margin:10px 0 4px;font-size:11px;color:#66517E'>แก้ข้อมูลไม่ตรงกัน</p><div class='r'>" +
+      "<button class='wdb' data-a='up'>⬆ ใช้ข้อมูลเครื่องนี้เป็นหลัก</button><button class='wdb' data-a='down'>⬇ ดึงจากคลาวด์ทับเครื่องนี้</button></div>" +
+      "<div class='r' style='margin-top:10px'><button class='wdb' data-a='out'>ออกจากระบบ</button></div>");
     ui.status = ui.menu.querySelector(".s");
     ui.ov = el("div", { id: "wdOv" });
     document.body.appendChild(ui.btn); document.body.appendChild(ui.menu); document.body.appendChild(ui.ov);
@@ -278,6 +322,8 @@
       var a = ev.target.getAttribute && ev.target.getAttribute("data-a");
       if (a === "sync") { ui.menu.className = ""; syncNow(); }
       if (a === "out") signOut();
+      if (a === "up") { ui.menu.className = ""; ask("ใช้ข้อมูลเครื่องนี้เป็นหลัก?", "ข้อมูลบนคลาวด์จะถูกแทนที่ด้วยข้อมูลในเครื่องนี้ (ใช้กับเครื่องที่มีข้อมูลครบและถูกต้อง)", "อัปโหลดทับ").then(function (y) { if (y) forceUp(); }); }
+      if (a === "down") { ui.menu.className = ""; ask("ดึงข้อมูลจากคลาวด์?", "ข้อมูลในเครื่องนี้จะถูกแทนที่ด้วยข้อมูลบนคลาวด์ (ข้อมูลเดิมในเครื่องสำรองไว้ให้ 1 ชุด)", "ดึงทับ").then(function (y) { if (y) forceDown(); }); }
     };
     setState(session ? (meta.dirty ? "pending" : "idle") : "login");
   }
@@ -294,11 +340,13 @@
     if (!session) return;
     if (document.visibilityState === "hidden") {
       clearTimeout(pushTimer);
-      if (meta.dirty && navigator.onLine) enqueue(push);
+      setTimeout(flush, 0);               // รอให้แอพบันทึกของมันก่อน (listener ของแอพทำงานหลังเรา)
     } else if (Date.now() - lastPull > 15000 && navigator.onLine) {
       enqueue(pull);
     }
   });
+  function flush() { if (session && meta.dirty && navigator.onLine) enqueue(push); }
+  window.addEventListener("pagehide", function () { setTimeout(flush, 0); });
   window.addEventListener("online", function () { if (session) enqueue(pull); });
   window.addEventListener("offline", function () { setState("offline"); });
 })();
