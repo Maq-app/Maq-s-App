@@ -16,7 +16,7 @@
   var CFG = window.WD_CONFIG || {};
   if (!CFG.url || !CFG.anonKey || /YOUR-/.test(CFG.url + CFG.anonKey)) return; // ยังไม่ตั้งค่า → ใช้แบบในเครื่องอย่างเดียว
 
-  var KEYS = ["writerdesk.v1", "writerdesk.chibi.v1"];
+  var KEYS = ["writerdesk.v1", "writerdesk.chibi.v1", "maqine_bank_v1"]; // maqine_bank_v1 = ข้อมูลบัญชีธนาคารในหน้าใบเสนอราคา
   var AUTH_K = "wd.sync.auth", META_K = "wd.sync.meta";
   var proto = Storage.prototype;
   var rawSet = proto.setItem, rawGet = proto.getItem, rawRemove = proto.removeItem;
