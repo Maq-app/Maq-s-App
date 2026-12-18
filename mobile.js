@@ -31,7 +31,8 @@
     ".wd-m .right{display:none}" +
     ".wd-m.m-day .right{display:block}" +
     ".wd-m.m-day .app>main{display:none}" +
-    ".wd-m .right .col-in{display:flex;flex-direction:column}" +
+    ".wd-m .right .col-in{display:flex;flex-direction:column;align-items:stretch}" +
+    ".wd-m .right .col-in>*{min-width:0;max-width:100%}" +
     ".wd-m #pomo{display:none}" +
     ".wd-m .tabs button[data-t=words]{display:none}" +
     /* ไม่ให้ของลอยทับแถบล่าง */
