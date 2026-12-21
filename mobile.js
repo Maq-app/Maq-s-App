@@ -40,16 +40,16 @@
     ".wd-m #wdSync{bottom:calc(76px + env(safe-area-inset-bottom,0px))}" +
     ".wd-m #wdMenu{bottom:calc(122px + env(safe-area-inset-bottom,0px))}" +
     /* แถบเมนูล่าง */
-    ".wd-m #wdBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#EEE5F8;border-top:2px solid #66517E}" +
-    "#wdBar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:3px 2px;border:2px solid transparent;border-radius:12px;background:transparent;color:#3A2C4C;font:600 11px Prompt,'Noto Sans Thai',sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}" +
+    ".wd-m #wdBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--lav);border-top:2px solid var(--deep)}" +
+    "#wdBar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:3px 2px;border:2px solid transparent;border-radius:12px;background:transparent;color:var(--ink);font:600 11px Prompt,'Noto Sans Thai',sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}" +
     "#wdBar button span{font-size:19px;line-height:1.1}" +
-    "#wdBar button.on{background:#F6DF8E;border-color:#66517E;box-shadow:2px 2px 0 #66517E}";
+    "#wdBar button.on{background:var(--butter);border-color:var(--deep);box-shadow:2px 2px 0 var(--deep)}";
   var st = document.createElement("style");
   st.id = "wd-mobile"; st.textContent = css;
   document.head.appendChild(st);
 
-  /* ลำดับปุ่มเมนูเดิม (#navW): 0 Home · 1 สถิติ · 2 การเงิน · 3 สุขภาพ · 4 ตั้งค่า */
-  var ITEMS = [["0", "🏠", "หน้าแรก"], ["day", "📝", "วันนี้"], ["2", "💰", "การเงิน"], ["3", "🌷", "สุขภาพ"], ["4", "⚙️", "ตั้งค่า"]];
+  /* ลำดับปุ่มเมนูเดิม (#navW): 0 Home · 1 ปฏิทิน · 2 สถิติ · 3 การเงิน · 4 สุขภาพ · 5 ตั้งค่า */
+  var ITEMS = [["0", "🏠", "หน้าแรก"], ["1", "📅", "ปฏิทิน"], ["day", "📝", "วันนี้"], ["3", "💰", "การเงิน"], ["4", "🌷", "สุขภาพ"], ["5", "⚙️", "ตั้งค่า"]];
   var bar;
 
   function navBtns() { return document.querySelectorAll("#navW button"); }
