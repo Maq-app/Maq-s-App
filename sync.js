@@ -13,6 +13,113 @@
 
   if (document.readyState === "loading") document.write('<script src="mobile.js"><\/script>');
 
+  /* ---------- รูปแนบรายรับรายจ่าย: เก็บใน IndexedDB และส่งขึ้น Supabase Storage (bucket "slips") ---------- */
+  window.WD_SLIPS = (function () {
+    var dbp;
+    function db() {
+      return dbp || (dbp = new Promise(function (ok, no) {
+        var r = indexedDB.open("wd.slips", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("s"); };
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function () { dbp = null; no(r.error); };
+      }));
+    }
+    function run(mode, fn) {
+      return db().then(function (d) {
+        return new Promise(function (ok, no) {
+          var t = d.transaction("s", mode), q = fn(t.objectStore("s"));
+          t.oncomplete = function () { ok(q.result); };
+          t.onerror = t.onabort = function () { no(t.error); };
+        });
+      });
+    }
+    function get(id) { return run("readonly", function (s) { return s.get(id); }); }
+    function set(id, v) { return run("readwrite", function (s) { return s.put(v, id); }); }
+
+    function cloud(method, id, body) {
+      var c = window.WD_CONFIG || {};
+      if (!c.url || !session) return Promise.reject(new Error("offline"));
+      return ensureToken().then(function () {
+        var h = { apikey: c.anonKey, Authorization: "Bearer " + session.access_token };
+        if (body) { h["Content-Type"] = "image/jpeg"; h["x-upsert"] = "true"; }
+        var path = (method === "GET" ? "authenticated/" : "") + "slips/" + session.user_id + "/" + id + ".jpg";
+        return fetch(c.url + "/storage/v1/object/" + path, { method: method, headers: h, body: body });
+      });
+    }
+    function toBlob(u) { return fetch(u).then(function (r) { return r.blob(); }); }
+
+    // ส่งรูปที่ค้าง / ลบรูปที่รอลบ
+    function flush() {
+      return run("readonly", function (s) { return s.getAllKeys(); }).then(function (keys) {
+        return keys.reduce(function (p, id) {
+          return p.then(function () { return get(id); }).then(function (v) {
+            if (!v || v.up) return;
+            if (v.del) return cloud("DELETE", id).then(function (r) {
+              if (r.ok || r.status === 404 || r.status === 400) return run("readwrite", function (s) { return s.delete(id); });
+            });
+            return toBlob(v.d).then(function (b) { return cloud("POST", id, b); }).then(function (r) {
+              if (r.ok) return set(id, { d: v.d, up: 1 });
+            });
+          }).catch(function () {});
+        }, Promise.resolve());
+      }).catch(function () {});
+    }
+
+    function image(id) {
+      return get(id).then(function (v) {
+        if (v && v.d) return v.d;
+        return cloud("GET", id).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.blob();
+        }).then(function (b) {
+          return new Promise(function (ok) {
+            var f = new FileReader();
+            f.onload = function () { set(id, { d: f.result, up: 1 }); ok(f.result); };
+            f.readAsDataURL(b);
+          });
+        });
+      });
+    }
+
+    function preview() {
+      var i = document.getElementById("txSlip"), p = document.getElementById("txSlipPv"), x = document.getElementById("txSlipX");
+      if (!i) return;
+      var f = i.files[0];
+      p.hidden = x.hidden = !f;
+      if (f) p.src = URL.createObjectURL(f);
+    }
+    addEventListener("change", function (e) { if (e.target.id === "txSlip") preview(); });
+    addEventListener("click", function (e) {
+      if (e.target.id === "txSlipX") { document.getElementById("txSlip").value = ""; preview(); }
+    });
+    addEventListener("online", flush);
+    addEventListener("load", function () { setTimeout(flush, 3000); });
+
+    return {
+      put: function (id, d) { return set(id, { d: d, up: 0 }).then(function () { flush(); }); },
+      del: function (id) { set(id, { del: 1 }).then(flush).catch(function () {}); },
+      view: function (id) {
+        image(id).then(function (src) {
+          var d = document.createElement("dialog"), img = new Image();
+          d.style.cssText = "padding:8px;border:0;border-radius:14px;cursor:pointer";
+          img.src = src; img.alt = "รูปที่แนบ (แตะเพื่อปิด)";
+          img.style.cssText = "display:block;max-width:88vw;max-height:85vh";
+          d.appendChild(img); document.body.appendChild(d);
+          d.onclick = function () { d.close(); };
+          d.onclose = function () { d.remove(); };
+          d.showModal();
+        }).catch(function () { alert("ยังเปิดรูปไม่ได้ ตรวจอินเทอร์เน็ตและการเข้าสู่ระบบ หรือรอให้เครื่องที่แนบรูปซิงก์ก่อน"); });
+      },
+      dump: function (tx) {
+        var out = {};
+        return Promise.all(tx.filter(function (t) { return t.slip; }).map(function (t) {
+          return image(t.id).then(function (d) { out[t.id] = d; });
+        })).then(function () { return out; });
+      },
+      load: function (m) { return Promise.all(Object.keys(m).map(function (id) { return set(id, { d: m[id], up: 0 }); })).then(function () { flush(); }); }
+    };
+  })();
+
   var CFG = window.WD_CONFIG || {};
   if (!CFG.url || !CFG.anonKey || /YOUR-/.test(CFG.url + CFG.anonKey)) return; // ยังไม่ตั้งค่า → ใช้แบบในเครื่องอย่างเดียว
 
