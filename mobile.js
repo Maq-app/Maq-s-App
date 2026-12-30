@@ -37,8 +37,9 @@
     ".wd-m .tabs button[data-t=words]{display:none}" +
     /* ไม่ให้ของลอยทับแถบล่าง */
     ".wd-m .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));right:12px}" +
-    ".wd-m #wdSync{bottom:calc(76px + env(safe-area-inset-bottom,0px))}" +
-    ".wd-m #wdMenu{bottom:calc(122px + env(safe-area-inset-bottom,0px))}" +
+    ".wd-m #wdSync{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;left:auto;bottom:auto}" +
+    ".wd-m #wdMenu{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));right:12px;left:auto;bottom:auto}" +
+    ".wd-m body:has(#toast.on) .app{padding-bottom:calc(250px + env(safe-area-inset-bottom,0px))}" +
     /* แถบเมนูล่าง */
     ".wd-m #wdBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--lav);border-top:2px solid var(--deep)}" +
     "#wdBar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:3px 2px;border:2px solid transparent;border-radius:12px;background:transparent;color:var(--ink);font:600 11px Prompt,'Noto Sans Thai',sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}" +

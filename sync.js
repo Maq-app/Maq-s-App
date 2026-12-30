@@ -375,7 +375,7 @@
 
   function loginBox() {
     var box = el("div", { "class": "m" },
-      "<h2>Writer\u2019s Desk</h2><p class='h'>เข้าสู่ระบบเพื่อซิงค์ข้อมูลระหว่างเครื่อง</p>" +
+      "<h2>KON !!</h2><p class='h'>เข้าสู่ระบบเพื่อซิงค์ข้อมูลระหว่างเครื่อง</p>" +
       "<form><input type='email' name='email' autocomplete='username' placeholder='อีเมล' required>" +
       "<input type='password' name='password' autocomplete='current-password' placeholder='รหัสผ่าน' required>" +
       "<p class='e'></p><div class='r'><button class='wdb pri' type='submit'>เข้าสู่ระบบ</button><a>ใช้โดยไม่ซิงค์ (รอบนี้)</a></div></form>");

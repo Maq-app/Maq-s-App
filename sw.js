@@ -1,4 +1,4 @@
-const CACHE = "wd-v6";
+const CACHE = "wd-v7";
 const SHELL = ["./", "index.html", "config.js", "holidays.js", "sync.js", "mobile.js", "manifest.webmanifest",
   "favicon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
