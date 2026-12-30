@@ -93,6 +93,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .col.left .col-in{padding-bottom:56px}
 html:not(.wd-m) #toast{right:12px}
 html:not(.wd-m) body:has(#toast.on) .col.right .col-in{padding-bottom:170px}
+
+.row.jmode{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 16px}
+.row.jmode .btn{flex:1 1 120px;min-height:40px;padding:8px 14px;line-height:1.5;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -468,7 +471,7 @@ jG=k=>{if(!jD[k]){const w=o.days[k]?.journey,old=w?.text||o.days[k]?.note||"",fr
 jHas=k=>!!(o.days[k]?.journey?.text||o.days[k]?.note),
 jTx=k=>o.days[k]?.journey?.text||o.days[k]?.note||"";
 function jForm(k){const d=jG(k);if(o.days[k]?.journey&&!jEd)return`<div class="row"><span>${IC.save} บันทึกแล้ว</span><button class="btn sm" data-act="j-edit" aria-label="แก้ไข" title="แก้ไข">${IC.edit}</button><button class="btn sm" data-act="j-all" aria-label="อ่านทั้งหมด" title="อ่านทั้งหมด">${IC.book}</button></div>`;
-const fr=d.m==="free",tab=(m,l)=>`<button class="btn sm ${d.m===m?"sun":"ghost"}" data-act="j-mode" data-v="${m}" aria-pressed="${d.m===m}">${l}</button>`;return`<div class="row">${tab("q","ตามคำถาม")}${tab("free","เขียนอิสระ")}</div>`+(fr?`<textarea rows="10" data-j="free" placeholder="อยากเล่าอะไรก็เขียนได้เลย" aria-label="บันทึกอิสระ">${f(d.free)}</textarea>`:jQ.map((q,i)=>`<label class="f">${q[0]}<textarea rows="3" data-j="q${i}" placeholder="${q[1]}">${f(d.q[i])}</textarea></label>`).join(""))+`<div class="hint" id="jErr" role="status"></div><button class="btn pri jsave" data-act="j-save" aria-label="บันทึก" title="บันทึก">${IC.save} บันทึก</button>`}
+const fr=d.m==="free",tab=(m,l)=>`<button class="btn sm ${d.m===m?"sun":"ghost"}" data-act="j-mode" data-v="${m}" aria-pressed="${d.m===m}">${l}</button>`;return`<div class="row jmode">${tab("q","ตามคำถาม")}${tab("free","เขียนอิสระ")}</div>`+(fr?`<textarea rows="10" data-j="free" placeholder="อยากเล่าอะไรก็เขียนได้เลย" aria-label="บันทึกอิสระ">${f(d.free)}</textarea>`:jQ.map((q,i)=>`<label class="f">${q[0]}<textarea rows="3" data-j="q${i}" placeholder="${q[1]}">${f(d.q[i])}</textarea></label>`).join(""))+`<div class="hint" id="jErr" role="status"></div><button class="btn pri jsave" data-act="j-save" aria-label="บันทึก" title="บันทึก">${IC.save} บันทึก</button>`}
 const jBody=k=>jTidy(jTx(k)).split("\n").map(l=>jQ.some(a=>a[0]===l)?`<p class="jq"><b>${f(l)}</b></p>`:`<p>${f(l)}</p>`).join(""),
 jView=k=>{const d=X(k),p=be(k).split(" ");return`<article class="ja"><header class="jhd"><span class="jdn">${d.getDate()}</span><span class="jdt"><small>วัน${p[0]}</small><b>${p[2]} ${p[3]}</b></span><button class="btn sm" data-act="j-go" data-k="${k}" aria-label="แก้ไข" title="แก้ไข">${IC.edit}</button></header><div class="jp">${jBody(k)}</div></article>`},
 jModal=(t,b)=>Jt(`<div class="mh"><h2>${t}</h2><button class="btn sm" data-act="modal-close" aria-label="ปิด">✕</button></div><div class="jsc">${b}</div>`),
